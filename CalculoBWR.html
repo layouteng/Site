@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador BWR — Layout Engenharia | FEM 2.131/2.132 & ISO 5049</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  :root {
+    --bg-main: #0d0d0d;
+    --bg-panel: #161616;
+    --bg-card: #1f1f1f;
+    --bg-input: #262626;
+    --border: #2e2e2e;
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #e53935;
+    --accent-hover: #c62828;
+    --success: #10b981;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --info: #38bdf8;
+    --purple: #a855f7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', 'Segoe UI', sans-serif; }
+  body { background-color: var(--bg-main); color: var(--text-main); display: flex; flex-direction: column; min-height: 100vh; font-size: 13px; }
+  
+  header {
+    background: linear-gradient(90deg, #0d0d0d 0%, #1a1a1a 100%);
+    border-bottom: 2px solid var(--accent);
+    padding: 14px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .brand h1 { font-size: 16px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.4px; color: #fff; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .badge { background: rgba(229, 57, 53, 0.16); color: var(--accent); border: 1px solid rgba(229, 57, 53, 0.45); padding: 2px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 800; letter-spacing: 0.5px; }
+  .brand p { color: var(--text-muted); font-size: 11.5px; margin-top: 3px; }
+  .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  button {
+    background: var(--bg-card); color: var(--text-main); border: 1px solid var(--border);
+    padding: 7px 13px; border-radius: 6px; cursor: pointer; font-size: 11.5px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.4px; transition: all 0.15s;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 4px 12px rgba(229, 57, 53, 0.25); }
+  button.primary:hover { background: var(--accent-hover); color: #fff; }
+
+  /* Navigation Tabs */
+  .nav-bar {
+    background: #121212;
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+  }
+  .nav-tab {
+    padding: 11px 16px;
+    border: none;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .nav-tab:hover { color: #fff; border-color: transparent; }
+  .nav-tab.active { color: #fff; border-bottom-color: var(--accent); background: rgba(229, 57, 53, 0.1); }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: 350px 1fr;
+    gap: 16px;
+    padding: 16px 20px;
+    flex: 1;
+  }
+  @media (max-width: 1100px) { .workspace { grid-template-columns: 1fr; } }
+
+  /* Sidebar */
+  .sidebar {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: calc(100vh - 115px);
+    overflow-y: auto;
+  }
+  .control-group {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 12px;
+  }
+  .control-group h2 {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--accent);
+    margin-bottom: 9px; border-bottom: 1px solid #2e2e2e; padding-bottom: 5px; font-weight: 800;
+  }
+  .preset-row { display: flex; gap: 5px; margin-bottom: 9px; flex-wrap: wrap; }
+  .preset-btn { font-size: 10px; padding: 4px 6px; flex: 1; text-align: center; }
+  .preset-btn.active { background: rgba(229, 57, 53, 0.2); border-color: var(--accent); color: #fff; }
+
+  .param-row { margin-bottom: 8px; }
+  .param-row:last-child { margin-bottom: 0; }
+  .param-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px; }
+  .param-header label { color: #cbd5e1; font-size: 11.5px; font-weight: 500; }
+  .param-input-wrap { display: flex; align-items: center; gap: 5px; }
+  input[type="number"], select {
+    background: var(--bg-input); border: 1px solid #404040; color: #fff;
+    padding: 3px 6px; border-radius: 5px; width: 72px; text-align: right; font-size: 12px; font-weight: 700;
+  }
+  input[type="number"]:focus, select:focus { outline: none; border-color: var(--accent); }
+  select { width: auto; text-align: left; }
+  input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; height: 4px; }
+  .unit { color: var(--text-muted); font-size: 10.5px; min-width: 32px; }
+
+  /* View Panels */
+  .view-section { display: none; flex-direction: column; gap: 16px; }
+  .view-section.active { display: flex; }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px;
+  }
+  .kpi-card {
+    background: var(--bg-panel); border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: 10px;
+    padding: 11px 14px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .kpi-title { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; }
+  .kpi-val { font-size: 19px; font-weight: 900; color: #fff; margin: 4px 0 2px; }
+  .kpi-sub { font-size: 11px; color: #cbd5e1; }
+
+  .card {
+    background: var(--bg-panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    display: flex; flex-direction: column;
+  }
+  .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
+  .card-header h3 { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px; color: #fff; }
+  .grid-2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+  .grid-equal { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 1300px) { .grid-2, .grid-equal { grid-template-columns: 1fr; } }
+
+  .chart-container { position: relative; height: 310px; width: 100%; }
+
+  /* Interactive Machine Diagram & Hotspots */
+  .machine-diagram-wrap {
+    position: relative;
+    background: #0a0a0a;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    overflow: hidden;
+  }
+  .hotspot-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .comp-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .comp-card-top { display: flex; justify-content: space-between; align-items: center; }
+  .comp-name { font-weight: 700; font-size: 11.5px; color: #f1f5f9; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+  .comp-coords { font-size: 10.5px; color: var(--text-muted); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; border-radius: 10px; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; text-align: right; font-size: 11.5px; }
+  th, td { padding: 7px 9px; border-bottom: 1px solid #262626; white-space: nowrap; }
+  th { background: #0d0d0d; color: var(--accent); font-weight: 800; text-transform: uppercase; font-size: 10px; letter-spacing: 0.4px; }
+  th:first-child, td:first-child { text-align: left; font-weight: 700; }
+  tr { background: var(--bg-panel); }
+  tr:nth-child(even) { background: #1c1c1c; }
+  tr:hover, tr.highlighted { background: rgba(229, 57, 53, 0.16) !important; cursor: pointer; }
+
+  .pill { padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: 800; display: inline-block; text-transform: uppercase; }
+  .pill-ok { background: rgba(16,185,129,0.16); color: #34d399; border: 1px solid rgba(16,185,129,0.3); }
+  .pill-warn { background: rgba(245,158,11,0.16); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); }
+  .pill-danger { background: rgba(239,68,68,0.18); color: #f87171; border: 1px solid rgba(239,68,68,0.35); }
+  .pill-narrow { background: rgba(168,85,247,0.18); color: #c084fc; }
+  .pill-full { background: rgba(56,189,248,0.15); color: #38bdf8; }
+
+  .section-tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+  .sec-tab { padding: 3px 7px; font-size: 10.5px; border-radius: 4px; }
+  .sec-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82);
+    z-index: 100; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal {
+    background: var(--bg-panel); border: 1px solid var(--border); border-top: 3px solid var(--accent); border-radius: 12px;
+    max-width: 820px; width: 100%; max-height: 86vh; overflow-y: auto; padding: 20px;
+  }
+  .modal h2 { color: var(--accent); margin-bottom: 10px; font-size: 16px; text-transform: uppercase; font-weight: 900; }
+  .modal p { color: #cbd5e1; line-height: 1.5; margin-bottom: 8px; font-size: 12.5px; }
+  .formula-box { background: #0d0d0d; border-left: 3px solid var(--accent); padding: 9px 12px; font-family: monospace; margin: 8px 0; color: #e2e8f0; font-size: 11.8px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1><i class="fa-solid fa-gears" style="color:#e53935;"></i> Recuperadora de Caçambas (BWR) <span class="badge">FEM 2.131/2.132 • ISO 5049 • DIN 22261</span></h1>
+    <p>Layout Engenharia — Dimensionamento Integrado de Corte (10 Seções), Translação, Giro, Contrapeso e Estabilidade</p>
+  </div>
+  <div class="header-actions">
+    <button onclick="loadQCMBenchmark()"><i class="fa-solid fa-sliders"></i> Preset QCM</button>
+    <button onclick="toggleModal(true)"><i class="fa-solid fa-book"></i> Normas & Equações</button>
+    <button class="primary" onclick="exportCSV()"><i class="fa-solid fa-file-csv"></i> Exportar CSV</button>
+  </div>
+</header>
+
+<nav class="nav-bar">
+  <button class="nav-tab active" id="tab-btn-mass" onclick="switchTab('mass')">1. Esquema Típico, Massas, Contrapeso & Estabilidade</button>
+  <button class="nav-tab" id="tab-btn-drives" onclick="switchTab('drives')">2. Acionamentos: Giro, Translação & Truques</button>
+  <button class="nav-tab" id="tab-btn-cutting" onclick="switchTab('cutting')">3. Corte & Extração (10 Seções + Taludes)</button>
+</nav>
+
+<div class="workspace">
+  <!-- SIDEBAR GLOBAL -->
+  <aside class="sidebar">
+    <!-- 1. Geometria Estrutural & Trilhos -->
+    <div class="control-group">
+      <h2>1. Geometria Estrutural & Bitola (ISO 5049)</h2>
+      <div class="param-row">
+        <div class="param-header"><label>Comprimento Lança Roda (Lk)</label><div class="param-input-wrap"><input type="number" id="Lk" step="0.5" value="44.0" oninput="sync('Lk')"><span class="unit">m</span></div></div>
+        <input type="range" id="Lk_r" min="20" max="70" step="0.5" value="44.0" oninput="syncR('Lk')">
+      </div>
+      <div class="param-row">
+        <div class="param-header"><label>Braço Contrapeso (Lcw)</label><div class="param-input-wrap"><input type="number" id="Lcw" step="0.5" value="22.0" oninput="sync('Lcw')"><span class="unit">m</span></div></div>
+        <input type="range" id="Lcw_r" min="10" max="40" step="0.5" value="22.0" oninput="syncR('Lcw')">
+      </div>
+      <div class="param-row">
+        <div class="param-header"><label>Bitola dos Trilhos (2d)</label><div class="param-input-wrap"><input type="number" id="trackGauge" step="0.5" value="10.0" oninput="sync('trackGauge')"><span class="unit">m</span></div></div>
+        <input type="range" id="trackGauge_r" min="6" max="18" step="0.5" value="10.0" oninput="syncR('trackGauge')">
+      </div>
+      <div class="param-row">
+        <div class="param-header"><label>Distância Entre-Eixos Truques (Wb)</label><div class="param-input-wrap"><input type="number" id="wheelBase" step="0.5" value="12.0" oninput="sync('wheelBase')"><span class="unit">m</span></div></div>
+        <input type="range" id="wheelBase_r" min="6" max="22" step="0.5" value="12.0" oninput="syncR('wheelBase')">
+      </div>
+      <div class="param-row">
+        <div class="param-header"><label>Nº Total de Rodas / Truques</label><div class="param-input-wrap"><input type="number" id="numWheels" step="4" value="24" oninput="sync('numWheels')"><span class="unit">rodas</span></div></div>
+        <input type="range" id="numWheels_r" min="8" max="48" step="4" value="24" oninput="syncR('numWheels')">
+      </div>
+      <div class="param-row">
+        <div class="param-header"><label>Offset Pivô X / Altura Yk</label><div class="param-input-wrap"><input type="number" id="offsetX" step="0.2" value="1.8" style="width:46px" oninput="updateAll()"><input type="number" id="Yk" step="0.5" value="11.0" style="width:46px" oninput="updateAll()"><span class="unit">m</span></div></div>
+      </div>
+      <div class="param-row">
+        <div class="param-header"><label>Vento Operação / Tempestade</label><div class="param-input-wrap"><input type="number" id="windOp" step="50" value="250" style="width:48px" oninput="updateAll()"><input type="number" id="windStorm" step="100" value="1200" style="width:48px" oninput="updateAll()"><span class="unit">Pa</span></div></div>
+      </div>
+    </div>
+
+    <!-- 2. Material & Pilha -->
+    <div class="control-group">
+      <h2>2. Material & Pilha (FEM 2.131)</h2>
+      <div class="preset-row">
+        <button class="preset-btn active" id="pre-iron" onclick="applyMaterial('iron')">Min. Ferro</button>
+        <button class="preset-btn" id="pre-qcm" onclick="applyMaterial('qcm')">Conc. QCM</button>
+        <button class="preset-btn" id="pre-coal" onclick="applyMaterial('coal')">Carvão</button>
+        <button class="preset-btn" id="pre-bauxite" onclick="applyMaterial('bauxite')">Bauxita</button>
+      </div>
+      <div class="param-row">
+        <div class="param-header"><label>Densidade (γ) / Enchim. (ηf)</label><div class="param-input-wrap"><input type="number" id="gamma" step="0.05" value="2.35" style="width:48px" oninput="updateAll()"><input type="number" id="etaf" step="0.01" value="0.82" style="width:48px" oninput="updateAll()"><span class="unit">t/m³</span></div></div>
+      </div>
+      <div class="param-row">
+        <div class="param-header"><label>Resist. Corte kL / kA</label><div class="param-input-wrap"><input type="number" id="kL" step="1" value="65" style="width:48px" oninput="updateAll()"><input type="number" id="kA" step="5" value="120" style="width:48px" oninput="updateAll()"><span class="unit">kN/m</span></div></div>
+      </div>
+      <div class="param-row">
+        <div class="param-header"><label>Altura Pilha (H) / Base (Sn)</label><div class="param-input-wrap"><input type="number" id="H" step="0.5" value="18.0" style="width:48px" oninput="updateAll()"><input type="number" id="Sn" step="1" value="48.0" style="width:48px" oninput="updateAll()"><span class="unit">m</span></div></div>
+      </div>
+      <div class="param-row">
+        <div class="param-header"><label>Ângulo Repouso (α) / Dist. (a)</label><div class="param-input-wrap"><input type="number" id="alpha" step="1" value="36" style="width:48px" oninput="updateAll()"><input type="number" id="distA" step="0.5" value="12.0" style="width:48px" oninput="updateAll()"><span class="unit">°/m</span></div></div>
+      </div>
+      <div class="param-row">
+        <div class="param-header"><label>Avanço (c0) / Módulo (Lmod)</label><div class="param-input-wrap"><input type="number" id="c0" step="0.05" value="0.85" style="width:48px" oninput="updateAll()"><input type="number" id="Lmod" step="1" value="15.0" style="width:48px" oninput="updateAll()"><span class="unit">m</span></div></div>
+      </div>
+      <div class="param-row">
+        <div class="param-header"><label>Modo Operação</label>
+          <select id="opMode" onchange="updateAll()">
+            <option value="modular" selected>Modular (Avanço + Recuo + Lança)</option>
+            <option value="bench">Bancada Contínua (Bench-Type)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Roda & Acionamentos -->
+    <div class="control-group">
+      <h2>3. Roda de Caçambas & Acionamentos</h2>
+      <div class="param-row">
+        <div class="param-header"><label>Diâmetro Roda (D) / Caçambas (z)</label><div class="param-input-wrap"><input type="number" id="D" step="0.1" value="9.5" style="width:48px" oninput="updateAll()"><input type="number" id="z" step="1" value="10" style="width:48px" oninput="updateAll()"><span class="unit">m/un</span></div></div>
+      </div>
+      <div class="param-row">
+        <div class="param-header"><label>Vol. Caçamba (Er) / Rotação (n)</label><div class="param-input-wrap"><input type="number" id="Er" step="0.05" value="1.45" style="width:48px" oninput="updateAll()"><input type="number" id="rpm" step="0.1" value="5.2" style="width:48px" oninput="updateAll()"><span class="unit">m³/rpm</span></div></div>
+      </div>
+      <div class="param-row">
+        <div class="param-header"><label>Vel. Máx. Giro / Acel. gu</label><div class="param-input-wrap"><input type="number" id="vsMax" step="0.02" value="0.45" style="width:48px" oninput="updateAll()"><input type="number" id="gu" step="0.01" value="0.08" style="width:48px" oninput="updateAll()"><span class="unit">m/s</span></div></div>
+      </div>
+      <div class="param-row">
+        <div class="param-header"><label>Vel. Translação (vtr) / Rampa</label><div class="param-input-wrap"><input type="number" id="vtrMax" step="0.02" value="0.35" style="width:48px" oninput="updateAll()"><input type="number" id="gradePct" step="0.1" value="0.5" style="width:48px" oninput="updateAll()"><span class="unit">m/s|%</span></div></div>
+      </div>
+      <div class="param-row">
+        <div class="param-header"><label>Capacidade Nominal (Qnom)</label><div class="param-input-wrap"><input type="number" id="Qnom" step="100" value="6000" oninput="updateAll()"><span class="unit">t/h</span></div></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN AREA -->
+  <main class="main-content">
+
+    <!-- ==================== ABA 1: ESQUEMA TÍPICO, CONTRAPESO & ESTABILIDADE ==================== -->
+    <section class="view-section active" id="view-mass">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-title">Massa Total Operacional</span>
+          <span class="kpi-val" id="kpi-total-mass">—</span>
+          <span class="kpi-sub" id="kpi-dead-mass">—</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Contrapeso Necessário (ISO 5049)</span>
+          <span class="kpi-val" id="kpi-cw-req">—</span>
+          <span class="kpi-sub" id="kpi-cw-status">—</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Fator Segurança Tombamento</span>
+          <span class="kpi-val" id="kpi-fs-overturn">—</span>
+          <span class="kpi-sub" id="kpi-fs-req">Mínimo Normativo: FS ≥ 1.50 (Op.) / 1.30 (Temp.)</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Carga Máx. por Roda (Canto)</span>
+          <span class="kpi-val" id="kpi-wheel-load">—</span>
+          <span class="kpi-sub" id="kpi-cg-pos">—</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Momento Resultante Torre</span>
+          <span class="kpi-val" id="kpi-net-moment">—</span>
+          <span class="kpi-sub" id="kpi-slew-bearing">—</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Esquema Interativo da Máquina -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Esquema Típico da Recuperadora — Edição Direta de Massas dos Componentes (t)</h3>
+            <button class="primary" onclick="autoBalanceCounterweight()">Auto-Dimensionar Contrapeso</button>
+          </div>
+          <div class="machine-diagram-wrap">
+            <svg id="bwrDiagramSvg" viewBox="0 0 760 320" style="width:100%; height:auto;"></svg>
+          </div>
+
+          <!-- Inputs interativos de peso dos componentes vinculados à imagem -->
+          <div class="hotspot-grid">
+            <div class="comp-card" style="border-left:3px solid #e53935;">
+              <div class="comp-card-top">
+                <span class="comp-name"><span class="dot" style="background:#e53935;"></span>1. Roda + Redutor + Caçambas</span>
+                <input type="number" id="m_wheel" step="1" value="68" oninput="updateAll()">
+              </div>
+              <span class="comp-coords" id="pos_wheel">Braço: +45.8 m | Carga Material: +24.5 t</span>
+            </div>
+            <div class="comp-card" style="border-left:3px solid #f59e0b;">
+              <div class="comp-card-top">
+                <span class="comp-name"><span class="dot" style="background:#f59e0b;"></span>2. Lança + Transportador</span>
+                <input type="number" id="m_boom" step="2" value="115" oninput="updateAll()">
+              </div>
+              <span class="comp-coords" id="pos_boom">CG Lança: +22.8 m | Mat. Correia: +14.2 t</span>
+            </div>
+            <div class="comp-card" style="border-left:3px solid #38bdf8;">
+              <div class="comp-card-top">
+                <span class="comp-name"><span class="dot" style="background:#38bdf8;"></span>3. Mastro + Cabine + Guincho</span>
+                <input type="number" id="m_mast" step="2" value="95" oninput="updateAll()">
+              </div>
+              <span class="comp-coords">CG Mastro: +0.8 m (próximo ao eixo de giro)</span>
+            </div>
+            <div class="comp-card" style="border-left:3px solid #a855f7;">
+              <div class="comp-card-top">
+                <span class="comp-name"><span class="dot" style="background:#a855f7;"></span>4. Lança de Contrapeso</span>
+                <input type="number" id="m_cw_boom" step="1" value="34" oninput="updateAll()">
+              </div>
+              <span class="comp-coords" id="pos_cw_boom">CG Braço Traseiro: -11.0 m</span>
+            </div>
+            <div class="comp-card" style="border-left:3px solid #10b981;">
+              <div class="comp-card-top">
+                <span class="comp-name"><span class="dot" style="background:#10b981;"></span>5. Bloco de Contrapeso (t)</span>
+                <input type="number" id="m_cw" step="2" value="165" oninput="updateAll()">
+              </div>
+              <span class="comp-coords" id="pos_cw">Braço Contrapeso: -22.0 m</span>
+            </div>
+            <div class="comp-card" style="border-left:3px solid #94a3b8;">
+              <div class="comp-card-top">
+                <span class="comp-name"><span class="dot" style="background:#94a3b8;"></span>6. Pórtico + Rolamento + Truques</span>
+                <input type="number" id="m_portal" step="5" value="240" oninput="updateAll()">
+              </div>
+              <span class="comp-coords">Base fixa sobre trilhos (CG: 0.0 m)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Verificação Normativa de Estabilidade & Casos de Carga -->
+        <div class="card">
+          <div class="card-header">
+            <h3>Verificação de Estabilidade (ISO 5049 / FEM 2.131 / DIN 22261)</h3>
+          </div>
+          <div class="table-wrap" style="margin-bottom:14px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Caso de Carga Normativo</th>
+                  <th>Momento Tomb.</th>
+                  <th>Momento Estab.</th>
+                  <th>FS Calculado</th>
+                  <th>Status Norma</th>
+                </tr>
+              </thead>
+              <tbody id="stabilityTableBody"></tbody>
+            </table>
+          </div>
+          <div class="chart-container" style="height:245px;">
+            <canvas id="wheelLoadChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 2: ACIONAMENTOS DE GIRO, TRANSLAÇÃO & TRUQUES ==================== -->
+    <section class="view-section" id="view-drives">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-title">Potência Acionamento Translação</span>
+          <span class="kpi-val" id="kpi-travel-kw">—</span>
+          <span class="kpi-sub" id="kpi-travel-force">—</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Frenagem / Ancoragem Vento</span>
+          <span class="kpi-val" id="kpi-rail-clamp">—</span>
+          <span class="kpi-sub" id="kpi-adhesion">—</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Torque & Potência de Giro (Slewing)</span>
+          <span class="kpi-val" id="kpi-slew-kw">—</span>
+          <span class="kpi-sub" id="kpi-slew-torque">—</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Inércia Rotacional Superestrutura</span>
+          <span class="kpi-val" id="kpi-inertia">—</span>
+          <span class="kpi-sub" id="kpi-slew-rpm">—</span>
+        </div>
+      </div>
+
+      <div class="grid-equal">
+        <div class="card">
+          <div class="card-header">
+            <h3>Dimensionamento de Translação nos Trilhos (ISO 5049 / FEM)</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Parâmetro de Translação</th>
+                  <th>Valor Calculado</th>
+                  <th>Critério / Norma</th>
+                </tr>
+              </thead>
+              <tbody id="travelTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Dimensionamento de Giro da Superestrutura (Slewing)</h3>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Parâmetro de Giro</th>
+                  <th>Valor Calculado</th>
+                  <th>Critério / Norma</th>
+                </tr>
+              </thead>
+              <tbody id="slewTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 3: CORTE & EXTRAÇÃO (10 SEÇÕES) ==================== -->
+    <section class="view-section" id="view-cutting">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-title">Capacidade Efetiva Global (Qeff)</span>
+          <span class="kpi-val" id="kpi-qeff">—</span>
+          <span class="kpi-sub" id="kpi-qeff-vol">—</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Força Máx. Extração (Fu)</span>
+          <span class="kpi-val" id="kpi-fu">—</span>
+          <span class="kpi-sub" id="kpi-pw">—</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Eficiência Global (Escav. + Manobra)</span>
+          <span class="kpi-val" id="kpi-eff">—</span>
+          <span class="kpi-sub" id="kpi-maneuver">—</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Vel. Giro Média / Pico Talude</span>
+          <span class="kpi-val" id="kpi-vs">—</span>
+          <span class="kpi-sub" id="kpi-angles">—</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <h3>Interação nas 10 Seções da Pilha (Base S1 → Topo S10)</h3>
+          </div>
+          <div class="chart-container">
+            <canvas id="interactionChart"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h3>Perfil de Velocidade nos 6 Intervalos de Talude (Komljenovic)</h3>
+            <div class="section-tabs" id="secTabs"></div>
+          </div>
+          <div class="chart-container">
+            <canvas id="slewingProfileChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Tabela Analítica das 10 Seções de Corte</h3>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Seção</th>
+                <th>Cota Z (m)</th>
+                <th>Raio Rki (m)</th>
+                <th>Ângulos βu / βv (°)</th>
+                <th>Bloco</th>
+                <th>Enchim. (%)</th>
+                <th>Giro Méd/Máx (m/s)</th>
+                <th>Transl. Efet. (m/s)</th>
+                <th>tk / tm (s)</th>
+                <th>Força Fu (kN)</th>
+                <th>Potência Pw (kW)</th>
+                <th>Qeff (t/h)</th>
+                <th>Efic. (%)</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- MODAL NORMAS -->
+<div class="modal-backdrop" id="calcModal" onclick="if(event.target===this) toggleModal(false)">
+  <div class="modal">
+    <h2>Base Normativa & Formulação Aplicada (FEM / ISO 5049 / DIN 22261)</h2>
+    <div class="formula-box">
+      <strong>1. Equilíbrio de Momentos & Contrapeso Ótimo (ISO 5049 / DIN 22261):</strong><br>
+      M_frente,vazio = (m_roda + m_caçambas)·g·R_roda + m_lança·g·X_cg_lança<br>
+      M_frente,cheio = M_frente,vazio + m_mat_roda·g·R_roda + m_mat_correia·g·X_cg_lança<br>
+      M_cw_ótimo = 0.5 · (M_frente,vazio + M_frente,cheio) &nbsp;⇒&nbsp; m_cw = (M_cw_ótimo - M_braço_cw) / (g · Lcw)<br>
+      <em>Critério de projeto: equaliza o momento tombante frontal (máquina cheia) com o momento traseiro (máquina vazia), minimizando o momento fletor no rolamento de giro.</em>
+    </div>
+    <div class="formula-box">
+      <strong>2. Estabilidade ao Tombamento & Reações nos 4 Cantos (Truques):</strong><br>
+      Excentricidade e_x = M_res,x / W_total &nbsp;|&nbsp; e_y = M_res,y / W_total<br>
+      R_canto = (W_total / 4) ± (M_x / (2 · 2d)) ± (M_y / (2 · Wb))<br>
+      Fator de Segurança FS = M_estabilizante_aresta / M_tombante_aresta (FS ≥ 1.50 em operação; FS ≥ 1.30 fora de operação com vento de tempestade).
+    </div>
+    <div class="formula-box">
+      <strong>3. Dimensionamento de Translação nos Trilhos (ISO 5049):</strong><br>
+      F_tr = W_total·g·(μ_rol + i_rampa) + F_vento_tr + F_inércia + F_cabo<br>
+      Verificação de aderência roda-trilho (μ_aderência = 0.14): F_tr ≤ N_rodas_motrizes · R_roda · μ_aderência<br>
+      Força de retenção dos grampos de trilho (Rail Clamps): F_clamp ≥ 1.5 · (F_vento_tempestade + W_total·g·i_rampa)
+    </div>
+    <div class="formula-box">
+      <strong>4. Dimensionamento de Giro da Superestrutura (FEM 2.131 / 2.132):</strong><br>
+      Torque total: T_giro = T_corte_lateral + T_vento_giro + T_atrito_rolamento + T_inclinação_trilhos + T_aceleração (J_total · α_giro)<br>
+      Potência instalada de giro: P_giro = (T_giro · ω_giro) / η_giro
+    </div>
+    <div style="text-align:right; margin-top:12px;">
+      <button class="primary" onclick="toggleModal(false)">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MATERIALS = {
+  iron:    { gamma: 2.35, etaf: 0.82, fe: 1.15, kL: 65, kA: 120 },
+  qcm:     { gamma: 2.60, etaf: 0.85, fe: 1.12, kL: 58, kA: 105 },
+  coal:    { gamma: 0.88, etaf: 0.90, fe: 1.22, kL: 22, kA: 35  },
+  bauxite: { gamma: 1.45, etaf: 0.84, fe: 1.18, kL: 48, kA: 85  }
+};
+
+let selectedSectionIdx = 4;
+let lastResults = [];
+let interactionChart = null;
+let slewingChart = null;
+let wheelLoadChart = null;
+
+function switchTab(tab) {
+  document.querySelectorAll('.nav-tab').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+  document.getElementById('tab-btn-' + tab).classList.add('active');
+  document.getElementById('view-' + tab).classList.add('active');
+  updateAll();
+}
+
+function sync(id) {
+  const val = parseFloat(document.getElementById(id).value);
+  const slider = document.getElementById(id + '_r');
+  if (slider && !isNaN(val)) slider.value = val;
+  updateAll();
+}
+function syncR(id) {
+  const val = parseFloat(document.getElementById(id + '_r').value);
+  document.getElementById(id).value = val;
+  updateAll();
+}
+
+function applyMaterial(key) {
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('pre-' + key);
+  if (btn) btn.classList.add('active');
+  const m = MATERIALS[key];
+  document.getElementById('gamma').value = m.gamma;
+  document.getElementById('etaf').value = m.etaf;
+  document.getElementById('kL').value = m.kL;
+  document.getElementById('kA').value = m.kA;
+  updateAll();
+}
+
+function loadQCMBenchmark() {
+  applyMaterial('qcm');
+  document.getElementById('Lk').value = 56.0; document.getElementById('Lk_r').value = 56.0;
+  document.getElementById('Lcw').value = 26.0; document.getElementById('Lcw_r').value = 26.0;
+  document.getElementById('trackGauge').value = 10.0; document.getElementById('trackGauge_r').value = 10.0;
+  document.getElementById('wheelBase').value = 14.0; document.getElementById('wheelBase_r').value = 14.0;
+  document.getElementById('numWheels').value = 24; document.getElementById('numWheels_r').value = 24;
+  document.getElementById('offsetX').value = 2.0;
+  document.getElementById('Yk').value = 13.5;
+  document.getElementById('H').value = 20.0;
+  document.getElementById('Sn').value = 56.0;
+  document.getElementById('alpha').value = 34;
+  document.getElementById('distA').value = 14.0;
+  document.getElementById('c0').value = 0.85;
+  document.getElementById('Lmod').value = 15.0;
+  document.getElementById('D').value = 6.3;
+  document.getElementById('z').value = 10;
+  document.getElementById('Er').value = 0.36;
+  document.getElementById('rpm').value = 6.2;
+  document.getElementById('vsMax').value = 0.42;
+  document.getElementById('gu').value = 0.07;
+  document.getElementById('vtrMax').value = 0.32;
+  document.getElementById('Qnom').value = 2600;
+  document.getElementById('m_wheel').value = 48;
+  document.getElementById('m_boom').value = 135;
+  document.getElementById('m_mast').value = 105;
+  document.getElementById('m_cw_boom').value = 38;
+  document.getElementById('m_portal').value = 260;
+  autoBalanceCounterweight();
+}
+
+function toggleModal(show) {
+  document.getElementById('calcModal').style.display = show ? 'flex' : 'none';
+}
+
+function numVal(id, defVal) {
+  const el = document.getElementById(id);
+  if (!el) return defVal;
+  const v = parseFloat(el.value);
+  return Number.isFinite(v) ? v : defVal;
+}
+
+function getInputs() {
+  return {
+    gamma: numVal('gamma', 2.35),
+    etafBase: numVal('etaf', 0.82),
+    fe: 1.15,
+    kL: numVal('kL', 65),
+    kA: numVal('kA', 120),
+    H: numVal('H', 18.0),
+    Sn: numVal('Sn', 48.0),
+    alphaDeg: numVal('alpha', 36),
+    distA: numVal('distA', 12.0),
+    c0: numVal('c0', 0.85),
+    Lmod: numVal('Lmod', 15.0),
+    opMode: document.getElementById('opMode').value,
+    D: numVal('D', 9.5),
+    z: numVal('z', 10),
+    Er: numVal('Er', 1.45),
+    rpm: numVal('rpm', 5.2),
+    Lk: numVal('Lk', 44.0),
+    Lcw: numVal('Lcw', 22.0),
+    trackGauge: numVal('trackGauge', 10.0),
+    wheelBase: numVal('wheelBase', 12.0),
+    numWheels: numVal('numWheels', 24),
+    offsetX: numVal('offsetX', 1.8),
+    Yk: numVal('Yk', 11.0),
+    windOp: numVal('windOp', 250),
+    windStorm: numVal('windStorm', 1200),
+    vsMax: numVal('vsMax', 0.45),
+    gu: numVal('gu', 0.08),
+    vtrMax: numVal('vtrMax', 0.35),
+    gradePct: numVal('gradePct', 0.5),
+    Qnom: numVal('Qnom', 6000),
+    m_wheel: numVal('m_wheel', 68),
+    m_boom: numVal('m_boom', 115),
+    m_mast: numVal('m_mast', 95),
+    m_cw_boom: numVal('m_cw_boom', 34),
+    m_cw: numVal('m_cw', 165),
+    m_portal: numVal('m_portal', 240)
+  };
+}
+
+function autoBalanceCounterweight() {
+  const inp = getInputs();
+  const R_wheel = inp.offsetX + inp.Lk;
+  const X_boom = inp.offsetX + 0.48 * inp.Lk;
+  const X_mast = 0.8;
+  const X_cw_boom = -0.5 * inp.Lcw;
+
+  const m_mat_wheel = (inp.z * 0.45) * inp.Er * inp.etafBase * inp.gamma;
+  const q_belt_tm = (inp.Qnom / 3600) / 3.2;
+  const m_mat_belt = q_belt_tm * inp.Lk;
+
+  const M_front_empty = inp.m_wheel * R_wheel + inp.m_boom * X_boom + inp.m_mast * X_mast;
+  const M_front_full = M_front_empty + m_mat_wheel * R_wheel + m_mat_belt * X_boom;
+  const M_target_rear = 0.5 * (M_front_empty + M_front_full);
+
+  const m_cw_opt = Math.max(10, (M_target_rear + inp.m_cw_boom * X_cw_boom) / inp.Lcw);
+  document.getElementById('m_cw').value = Math.round(m_cw_opt);
+  updateAll();
+}
+
+function simulateAll() {
+  const inp = getInputs();
+  const g = 9.81;
+  const alphaRad = inp.alphaDeg * Math.PI / 180;
+  const cotAlpha = 1 / Math.tan(alphaRad);
+  const rWheel = inp.D / 2;
+
+  const freqDesc = inp.rpm * inp.z;
+  const vc = (Math.PI * inp.D * inp.rpm) / 60;
+  const Qt_m3h = 60 * inp.Er * freqDesc;
+  const hi = inp.H / 10;
+  const topWidth = Math.max(0, inp.Sn - 2 * inp.H * cotAlpha);
+  const sections = [];
+
+  for (let idx = 0; idx < 10; idx++) {
+    const zBot = idx * hi;
+    const zTop = (idx + 1) * hi;
+    const zMid = (zBot + zTop) / 2;
+    const wBot = Math.max(0.5, inp.Sn - 2 * zBot * cotAlpha);
+    const wTop = Math.max(0.0, inp.Sn - 2 * zTop * cotAlpha);
+    const wMid = (wBot + wTop) / 2;
+
+    const a1_bot = inp.distA + zBot * cotAlpha;
+    const a1_top = inp.distA + zTop * cotAlpha;
+    const a2_top = a1_top + wTop;
+    const a2_bot = a1_bot + wBot;
+
+    const dzBoom = (zBot + rWheel * 0.65) - inp.Yk;
+    const sinDelta = Math.max(-0.5, Math.min(0.5, dzBoom / inp.Lk));
+    const Rki = inp.Lk * Math.sqrt(1 - sinDelta * sinDelta) + inp.offsetX + rWheel * 0.25;
+
+    const clampAsin = (v) => Math.asin(Math.max(-0.98, Math.min(0.98, v)));
+    const beta_u = clampAsin(a1_bot / Rki);
+    const beta_1 = clampAsin(a1_top / Rki);
+    const beta_2 = clampAsin(a2_top / Rki);
+    const beta_v = clampAsin(a2_bot / Rki);
+
+    const blockType = (wTop < 0.38 * inp.Sn || idx >= 6) ? 'Narrow Block' : 'Full Block';
+    const widthFactor = Math.min(1.0, 0.72 + 0.28 * (wMid / Math.max(8, inp.Sn * 0.35)));
+    const etafEff = inp.etafBase * widthFactor;
+    const QsecTarget_m3s = Math.min(Qt_m3h * (etafEff / inp.fe), inp.Qnom / inp.gamma) / 3600;
+
+    const cosB1 = Math.max(0.25, Math.cos(beta_1));
+    const vk_b1 = Math.min(inp.vsMax, (QsecTarget_m3s / (hi * inp.c0)) / cosB1);
+
+    const steps = 60;
+    const dBeta = Math.max(0.005, (beta_v - beta_u) / steps);
+    let tk_cut = 0, sumVs = 0, peakVs = 0;
+    const profilePoints = [];
+
+    const beta_a3 = beta_u + Math.min((beta_1 - beta_u) * 0.45, (vk_b1 * vk_b1) / (2 * inp.gu * Rki));
+    const beta_a2 = beta_v - Math.min((beta_v - beta_2) * 0.45, (inp.vsMax * inp.vsMax) / (2 * inp.gu * Rki));
+
+    for (let s = 0; s <= steps; s++) {
+      const b = beta_u + s * dBeta;
+      const cosB = Math.max(0.2, Math.cos(b));
+      let vIdeal = vk_b1, intervalId = 3;
+
+      if (b <= beta_a3 && beta_a3 > beta_u) {
+        const frac = (b - beta_u) / (beta_a3 - beta_u);
+        vIdeal = Math.max(0.05, Math.min(inp.vsMax, vk_b1) * Math.sqrt(Math.max(0.04, frac)));
+        intervalId = 1;
+      } else if (b < beta_1) {
+        const hRatio = Math.max(0.18, (b - beta_u) / Math.max(0.005, beta_1 - beta_u));
+        vIdeal = vk_b1 * (cosB1 / (hRatio * cosB));
+        intervalId = 2;
+      } else if (b <= beta_2) {
+        vIdeal = vk_b1 * (cosB1 / cosB);
+        intervalId = 3;
+      } else if (b < beta_a2) {
+        const hRatio = blockType === 'Narrow Block' ? Math.max(0.18, (beta_v - b) / Math.max(0.005, beta_v - beta_2)) : 1.0;
+        vIdeal = vk_b1 * (cosB1 / (hRatio * cosB));
+        intervalId = 4;
+      } else {
+        const frac = Math.max(0.04, (beta_v - b) / Math.max(0.005, beta_v - beta_a2));
+        vIdeal = Math.min(inp.vsMax, vk_b1 * (cosB1 / cosB)) * Math.sqrt(frac);
+        intervalId = 6;
+      }
+
+      const vReal = Math.min(inp.vsMax, vIdeal);
+      if (vIdeal >= inp.vsMax && intervalId !== 1 && intervalId !== 6) intervalId = 5;
+      if (s < steps) { tk_cut += (Rki * dBeta) / Math.max(0.04, vReal); sumVs += vReal; }
+      if (vReal > peakVs) peakVs = vReal;
+      profilePoints.push({ angleDeg: +(b * 180 / Math.PI).toFixed(2), vIdeal: +Math.min(inp.vsMax * 1.45, vIdeal).toFixed(4), vReal: +vReal.toFixed(4), interval: intervalId });
+    }
+
+    const avgVs = sumVs / steps;
+    const volCut_m3 = wMid * hi * inp.c0;
+    const nCutsInMod = Math.max(1, inp.Lmod / inp.c0);
+    let tm_per_cut = (inp.c0 / inp.vtrMax) + 1.2;
+    if (inp.opMode === 'modular') {
+      tm_per_cut += ((inp.Lmod / inp.vtrMax) + 14.0 + idx * 1.8) / nCutsInMod;
+    }
+
+    const totalCycleTime = tk_cut + tm_per_cut;
+    const Qeff_real_m3h = (volCut_m3 / totalCycleTime) * 3600;
+    const Qeff_real_th = Math.min(inp.Qnom, Qeff_real_m3h * inp.gamma);
+    const vtrEff = inp.c0 / totalCycleTime;
+
+    const arcLen = rWheel * Math.acos(1 - Math.min(2.0, hi / rWheel));
+    const activeBuckets = Math.max(1.0, arcLen / ((Math.PI * inp.D) / inp.z));
+    const espCavaco_m = (avgVs * Math.cos((beta_1 + beta_2) / 2) * 60) / freqDesc;
+    const Fu_kN = inp.kL * (arcLen * 1.38) + inp.kA * (espCavaco_m * inp.c0) * activeBuckets;
+    const Pw_kW = (Fu_kN * vc) / 0.88;
+    const effCorte = Math.min(100, (Qeff_real_th / (Qt_m3h * inp.gamma)) * 100);
+
+    sections.push({
+      id: idx + 1, label: `S${idx + 1}`, zBot: +zBot.toFixed(2), zTop: +zTop.toFixed(2), zMid: +zMid.toFixed(2),
+      wMid: +wMid.toFixed(2), Rki: +Rki.toFixed(2), betaU_deg: +(beta_u * 180 / Math.PI).toFixed(1),
+      betaV_deg: +(beta_v * 180 / Math.PI).toFixed(1), blockType, etafPct: +(etafEff * 100).toFixed(1),
+      avgVs: +avgVs.toFixed(3), peakVs: +peakVs.toFixed(3), vtrEff: +vtrEff.toFixed(4),
+      tk: +tk_cut.toFixed(1), tm: +tm_per_cut.toFixed(1), Fu: +Fu_kN.toFixed(1), Pw: +Pw_kW.toFixed(1),
+      Qeff_th: +Qeff_real_th.toFixed(0), Qeff_m3h: +Qeff_real_m3h.toFixed(0), effPct: +effCorte.toFixed(1),
+      volMod_m3: +(wMid * hi * inp.Lmod).toFixed(1), timeMod_s: +(totalCycleTime * nCutsInMod).toFixed(1), profilePoints
+    });
+  }
+
+  const maxFuSec = sections.reduce((a, b) => a.Fu > b.Fu ? a : b);
+
+  // --- B. MASSAS, CONTRAPESO & ESTABILIDADE ---
+  const R_wheel = inp.offsetX + inp.Lk;
+  const X_boom = inp.offsetX + 0.48 * inp.Lk;
+  const X_mast = 0.8;
+  const X_cw_boom = -0.5 * inp.Lcw;
+  const X_cw = -inp.Lcw;
+
+  const m_mat_wheel = (inp.z * 0.45) * inp.Er * inp.etafBase * inp.gamma;
+  const m_mat_belt = ((inp.Qnom / 3600) / 3.2) * inp.Lk;
+
+  const m_dead = inp.m_wheel + inp.m_boom + inp.m_mast + inp.m_cw_boom + inp.m_cw + inp.m_portal;
+  const m_live = m_mat_wheel + m_mat_belt;
+  const m_total_op = m_dead + m_live;
+
+  const M_front_empty_t = inp.m_wheel * R_wheel + inp.m_boom * X_boom + inp.m_mast * X_mast;
+  const M_front_full_t = M_front_empty_t + m_mat_wheel * R_wheel + m_mat_belt * X_boom;
+  const M_rear_t = inp.m_cw_boom * Math.abs(X_cw_boom) + inp.m_cw * Math.abs(X_cw);
+
+  const m_cw_opt = Math.max(10, (0.5 * (M_front_empty_t + M_front_full_t) - inp.m_cw_boom * Math.abs(X_cw_boom)) / inp.Lcw);
+
+  const M_net_op_kNm = (M_front_full_t - M_rear_t) * g;
+  const M_net_empty_kNm = (M_rear_t - M_front_empty_t) * g;
+
+  const Area_side = 110 + inp.Lk * 2.1 + inp.Lcw * 1.6;
+  const z_wind = inp.Yk + 3.5;
+  const M_wind_op_kNm = (inp.windOp / 1000) * Area_side * 1.35 * z_wind;
+  const M_wind_storm_kNm = (inp.windStorm / 1000) * Area_side * 1.45 * z_wind;
+
+  const M_dig_kNm = (0.35 * maxFuSec.Fu) * R_wheel;
+  const halfGauge = inp.trackGauge / 2;
+
+  const M_over_I = Math.abs(M_net_op_kNm) + M_dig_kNm + M_wind_op_kNm;
+  const M_stab_I = m_total_op * g * halfGauge;
+  const FS_I = M_stab_I / Math.max(1, M_over_I);
+
+  const M_over_II = Math.max(0, M_net_empty_kNm) + M_wind_op_kNm;
+  const M_stab_II = m_dead * g * halfGauge;
+  const FS_II = M_stab_II / Math.max(1, M_over_II);
+
+  const M_over_III = Math.max(Math.abs((M_front_empty_t - M_rear_t) * g), Math.abs(M_net_empty_kNm)) + M_wind_storm_kNm;
+  const M_stab_III = m_dead * g * halfGauge;
+  const FS_III = M_stab_III / Math.max(1, M_over_III);
+
+  const cos45 = 0.7071;
+  const Mx_45 = M_over_I * cos45;
+  const My_45 = M_over_I * cos45;
+  const baseCorner_kN = (m_total_op * g) / 4;
+  const dR_x = Mx_45 / (2 * inp.trackGauge);
+  const dR_y = My_45 / (2 * inp.wheelBase);
+
+  const cornerLoads = [
+    { name: 'Truque 1 (Frente-Pilha)', kN: +(baseCorner_kN + dR_x + dR_y).toFixed(1) },
+    { name: 'Truque 2 (Trás-Pilha)', kN: +(baseCorner_kN + dR_x - dR_y).toFixed(1) },
+    { name: 'Truque 3 (Frente-Oposto)', kN: +(baseCorner_kN - dR_x + dR_y).toFixed(1) },
+    { name: 'Truque 4 (Trás-Oposto)', kN: +(baseCorner_kN - dR_x - dR_y).toFixed(1) }
+  ];
+  const maxCorner_kN = Math.max(...cornerLoads.map(c => c.kN));
+  const wheelsPerCorner = Math.max(1, inp.numWheels / 4);
+  const maxWheelLoad_kN = maxCorner_kN / wheelsPerCorner;
+  const cgOffset_m = M_net_op_kNm / (m_total_op * g);
+
+  // --- C. ACIONAMENTOS ---
+  const mu_roll = 0.012;
+  const gradeRad = Math.atan(inp.gradePct / 100);
+  const F_roll_kN = m_total_op * g * mu_roll;
+  const F_grade_kN = m_total_op * g * Math.sin(gradeRad);
+  const F_wind_tr_kN = (inp.windOp / 1000) * (Area_side * 0.65) * 1.3;
+  const t_acc_tr = 6.0;
+  const a_tr = inp.vtrMax / t_acc_tr;
+  const F_acc_tr_kN = m_total_op * a_tr;
+  const F_cable_kN = 8.5;
+  const F_total_tr_kN = F_roll_kN + F_grade_kN + F_wind_tr_kN + F_acc_tr_kN + F_cable_kN;
+  const P_travel_kW = (F_total_tr_kN * inp.vtrMax) / 0.86;
+
+  const F_adhesion_kN = (m_total_op * g * 0.50) * 0.14;
+  const adhesionOk = F_total_tr_kN <= F_adhesion_kN;
+
+  const F_wind_storm_tr_kN = (inp.windStorm / 1000) * (Area_side * 0.65) * 1.4;
+  const F_clamp_req_kN = 1.5 * (F_wind_storm_tr_kN + F_grade_kN);
+
+  const m_slew_sup = m_total_op - inp.m_portal;
+  const J_super_tm2 = (inp.m_wheel + m_mat_wheel) * R_wheel * R_wheel
+                    + (inp.m_boom + m_mat_belt) * (X_boom * X_boom + (inp.Lk * inp.Lk) / 12)
+                    + inp.m_cw * (X_cw * X_cw)
+                    + inp.m_cw_boom * (X_cw_boom * X_cw_boom + (inp.Lcw * inp.Lcw) / 12);
+  const omega_slew = inp.vsMax / R_wheel;
+  const alpha_slew = inp.gu / R_wheel;
+  const T_acc_slew_kNm = J_super_tm2 * alpha_slew;
+  const T_cut_slew_kNm = (0.45 * maxFuSec.Fu) * R_wheel;
+  const T_wind_slew_kNm = (inp.windOp / 1000) * (inp.Lk * 1.8) * 1.3 * (0.5 * inp.Lk);
+  const D_bearing = Math.max(3.5, inp.trackGauge * 0.65);
+  const T_fric_bearing_kNm = 0.008 * (m_slew_sup * g) * (D_bearing / 2) + 0.015 * Math.abs(M_net_op_kNm);
+  const T_total_slew_kNm = T_acc_slew_kNm + T_cut_slew_kNm + T_wind_slew_kNm + T_fric_bearing_kNm;
+  const P_slew_kW = (T_total_slew_kNm * omega_slew) / 0.84;
+
+  return {
+    inp, sections, Qt_m3h, topWidth, maxFuSec,
+    mass: {
+      m_dead, m_live, m_total_op, m_mat_wheel, m_mat_belt, m_cw_opt,
+      R_wheel, X_boom, X_cw_boom, X_cw,
+      M_front_empty_t, M_front_full_t, M_rear_t, M_net_op_kNm, M_net_empty_kNm,
+      FS_I, FS_II, FS_III, M_over_I, M_stab_I, M_over_II, M_stab_II, M_over_III, M_stab_III,
+      cornerLoads, maxWheelLoad_kN, wheelsPerCorner, cgOffset_m
+    },
+    drives: {
+      F_roll_kN, F_grade_kN, F_wind_tr_kN, F_acc_tr_kN, F_cable_kN, F_total_tr_kN,
+      P_travel_kW, F_adhesion_kN, adhesionOk, F_clamp_req_kN,
+      J_super_tm2, omega_slew, T_acc_slew_kNm, T_cut_slew_kNm, T_wind_slew_kNm,
+      T_fric_bearing_kNm, T_total_slew_kNm, P_slew_kW
+    }
+  };
+}
+
+function updateAll() {
+  const sim = simulateAll();
+  lastResults = sim.sections;
+  const { inp, mass, drives } = sim;
+
+  document.getElementById('pos_wheel').textContent = `Braço: +${mass.R_wheel.toFixed(1)} m | Mat. Roda: +${mass.m_mat_wheel.toFixed(1)} t`;
+  document.getElementById('pos_boom').textContent = `CG Lança: +${mass.X_boom.toFixed(1)} m | Mat. Correia: +${mass.m_mat_belt.toFixed(1)} t`;
+  document.getElementById('pos_cw_boom').textContent = `CG Braço Traseiro: ${mass.X_cw_boom.toFixed(1)} m`;
+  document.getElementById('pos_cw').textContent = `Braço Contrapeso: ${mass.X_cw.toFixed(1)} m`;
+
+  document.getElementById('kpi-total-mass').textContent = `${mass.m_total_op.toFixed(1)} t`;
+  document.getElementById('kpi-dead-mass').textContent = `Morta: ${mass.m_dead.toFixed(1)} t | Viva: ${mass.m_live.toFixed(1)} t`;
+
+  const cwDiff = inp.m_cw - mass.m_cw_opt;
+  document.getElementById('kpi-cw-req').textContent = `${mass.m_cw_opt.toFixed(1)} t (Ótimo)`;
+  document.getElementById('kpi-cw-status').textContent = `Atual: ${inp.m_cw.toFixed(0)} t (${cwDiff >= 0 ? '+' : ''}${cwDiff.toFixed(1)} t)`;
+
+  const minFS = Math.min(mass.FS_I, mass.FS_II, mass.FS_III);
+  document.getElementById('kpi-fs-overturn').textContent = `FS = ${minFS.toFixed(2)}`;
+  document.getElementById('kpi-fs-overturn').style.color = minFS >= 1.5 ? '#34d399' : (minFS >= 1.3 ? '#fbbf24' : '#f87171');
+
+  document.getElementById('kpi-wheel-load').textContent = `${mass.maxWheelLoad_kN.toFixed(1)} kN / roda`;
+  document.getElementById('kpi-cg-pos').textContent = `Excentricidade CG: ${mass.cgOffset_m >= 0 ? '+' : ''}${mass.cgOffset_m.toFixed(2)} m`;
+
+  document.getElementById('kpi-net-moment').textContent = `${(mass.M_net_op_kNm / 1000).toFixed(2)} MNm`;
+  document.getElementById('kpi-slew-bearing').textContent = `Vazio: ${(mass.M_net_empty_kNm / 1000).toFixed(2)} MNm (Traseiro)`;
+
+  document.getElementById('kpi-travel-kw').textContent = `${drives.P_travel_kW.toFixed(1)} kW`;
+  document.getElementById('kpi-travel-force').textContent = `Força Total Translação: ${drives.F_total_tr_kN.toFixed(1)} kN`;
+
+  document.getElementById('kpi-rail-clamp').textContent = `${drives.F_clamp_req_kN.toFixed(1)} kN`;
+  document.getElementById('kpi-adhesion').textContent = `Aderência Limite: ${drives.F_adhesion_kN.toFixed(1)} kN (${drives.adhesionOk ? 'OK' : 'PATINAÇÃO'})`;
+
+  document.getElementById('kpi-slew-kw').textContent = `${drives.P_slew_kW.toFixed(1)} kW`;
+  document.getElementById('kpi-slew-torque').textContent = `Torque Total Giro: ${drives.T_total_slew_kNm.toFixed(0)} kNm`;
+
+  document.getElementById('kpi-inertia').textContent = `${(drives.J_super_tm2 / 1000).toFixed(1)} ×10³ t·m²`;
+  document.getElementById('kpi-slew-rpm').textContent = `Vel. Angular: ${(drives.omega_slew * 180 / Math.PI).toFixed(2)} °/s`;
+
+  const totalVolMod = sim.sections.reduce((a, s) => a + s.volMod_m3, 0);
+  const totalTimeMod = sim.sections.reduce((a, s) => a + s.timeMod_s, 0);
+  const globalQeff_m3h = (totalVolMod / totalTimeMod) * 3600;
+  const globalQeff_th = globalQeff_m3h * inp.gamma;
+  const avgVsGlobal = sim.sections.reduce((a, s) => a + s.avgVs, 0) / 10;
+  const maxPeakVs = Math.max(...sim.sections.map(s => s.peakVs));
+  const globalEff = (globalQeff_m3h / sim.Qt_m3h) * 100;
+  const totalTk = sim.sections.reduce((a, s) => a + s.tk, 0);
+  const totalTm = sim.sections.reduce((a, s) => a + s.tm, 0);
+
+  document.getElementById('kpi-qeff').textContent = `${globalQeff_th.toLocaleString('pt-BR', {maximumFractionDigits:0})} t/h`;
+  document.getElementById('kpi-qeff-vol').textContent = `${globalQeff_m3h.toFixed(1)} m³/h (Qth: ${sim.Qt_m3h.toFixed(0)} m³/h)`;
+  document.getElementById('kpi-fu').textContent = `${sim.maxFuSec.Fu.toFixed(1)} kN (${sim.maxFuSec.label})`;
+  document.getElementById('kpi-pw').textContent = `Potência Eixo Roda: ${sim.maxFuSec.Pw.toFixed(1)} kW`;
+  document.getElementById('kpi-eff').textContent = `${globalEff.toFixed(1)} %`;
+  document.getElementById('kpi-maneuver').textContent = `Manobras tm: ${((totalTm / (totalTk + totalTm)) * 100).toFixed(1)}% do ciclo`;
+  document.getElementById('kpi-vs').textContent = `${avgVsGlobal.toFixed(3)} / ${maxPeakVs.toFixed(3)} m/s`;
+  document.getElementById('kpi-angles').textContent = `S1: ${sim.sections[0].betaU_deg}°→${sim.sections[0].betaV_deg}° | S10: ${sim.sections[9].betaU_deg}°→${sim.sections[9].betaV_deg}°`;
+
+  renderBWRDiagram(sim);
+  renderStabilityTable(mass);
+  renderWheelLoadChart(mass);
+  renderDriveTables(drives, inp);
+  renderSectionTabs(sim.sections);
+  renderInteractionChart(sim.sections);
+  renderSlewingProfileChart(sim.sections[selectedSectionIdx]);
+  renderCuttingTable(sim.sections);
+}
+
+function renderBWRDiagram(sim) {
+  const { inp, mass } = sim;
+  const svg = document.getElementById('bwrDiagramSvg');
+  const cx = 270, groundY = 275;
+  const scaleX = 4.6;
+  const scaleY = 4.2;
+
+  const xWheel = cx + mass.R_wheel * scaleX;
+  const yPivot = groundY - inp.Yk * scaleY;
+  const yWheel = yPivot - 14;
+  const xCw = cx - inp.Lcw * scaleX;
+  const yCw = yPivot - 26;
+  const halfTrackPx = (inp.trackGauge / 2) * scaleX;
+  const cgPx = cx + mass.cgOffset_m * scaleX;
+
+  svg.innerHTML = `
+    <line x1="20" y1="${groundY}" x2="740" y2="${groundY}" stroke="#404040" stroke-width="2.5"/>
+    <rect x="${cx - halfTrackPx - 14}" y="${groundY - 12}" width="28" height="12" rx="2" fill="#262626" stroke="#94a3b8"/>
+    <rect x="${cx + halfTrackPx - 14}" y="${groundY - 12}" width="28" height="12" rx="2" fill="#262626" stroke="#94a3b8"/>
+    <text x="${cx}" y="${groundY + 18}" fill="#94a3b8" font-size="11" text-anchor="middle">Bitola 2d = ${inp.trackGauge.toFixed(1)} m (${inp.numWheels} rodas)</text>
+
+    <line x1="${cx}" y1="22" x2="${cx}" y2="${groundY + 5}" stroke="#e53935" stroke-width="1.2" stroke-dasharray="5,4"/>
+    <text x="${cx + 5}" y="32" fill="#e53935" font-size="10.5" font-weight="700">Eixo de Giro</text>
+
+    <polygon points="${cx - halfTrackPx},${groundY - 12} ${cx + halfTrackPx},${groundY - 12} ${cx + 22},${yPivot + 18} ${cx - 22},${yPivot + 18}" fill="rgba(148,163,184,0.2)" stroke="#94a3b8" stroke-width="2"/>
+    <rect x="${cx - 24}" y="${yPivot + 10}" width="48" height="8" fill="#404040"/>
+    <circle cx="${cx - halfTrackPx}" cy="${groundY - 12}" r="4.5" fill="#94a3b8"/>
+    <circle cx="${cx + halfTrackPx}" cy="${groundY - 12}" r="4.5" fill="#94a3b8"/>
+
+    <polygon points="${cx - 18},${yPivot + 10} ${cx + 18},${yPivot + 10} ${cx + 6},${yPivot - 68} ${cx - 6},${yPivot - 68}" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="2"/>
+    <circle cx="${cx + 4}" cy="${yPivot - 25}" r="5" fill="#38bdf8"/>
+
+    <line x1="${cx}" y1="${yPivot - 68}" x2="${xWheel - 10}" y2="${yWheel - 6}" stroke="#737373" stroke-width="1.8"/>
+    <line x1="${cx}" y1="${yPivot - 68}" x2="${xCw + 12}" y2="${yCw - 10}" stroke="#737373" stroke-width="1.8"/>
+
+    <line x1="${cx + inp.offsetX * scaleX}" y1="${yPivot}" x2="${xWheel}" y2="${yWheel}" stroke="#f59e0b" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="${cx + mass.X_boom * scaleX}" cy="${(yPivot + yWheel)/2}" r="5" fill="#f59e0b"/>
+
+    <circle cx="${xWheel}" cy="${yWheel}" r="${Math.max(18, (inp.D / 2) * scaleY)}" fill="rgba(229,57,53,0.25)" stroke="#e53935" stroke-width="3"/>
+    <circle cx="${xWheel}" cy="${yWheel}" r="5" fill="#e53935"/>
+
+    <line x1="${cx - 10}" y1="${yPivot - 10}" x2="${xCw}" y2="${yCw}" stroke="#a855f7" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="${cx + mass.X_cw_boom * scaleX}" cy="${(yPivot - 10 + yCw)/2}" r="4.5" fill="#a855f7"/>
+
+    <rect x="${xCw - 18}" y="${yCw - 16}" width="36" height="32" rx="4" fill="rgba(16,185,129,0.35)" stroke="#10b981" stroke-width="2.5"/>
+    <text x="${xCw}" y="${yCw + 4}" fill="#fff" font-size="10.5" font-weight="700" text-anchor="middle">${inp.m_cw}t</text>
+
+    <text x="${xWheel}" y="${yWheel - Math.max(24, (inp.D/2)*scaleY + 8)}" fill="#f87171" font-size="11" font-weight="700" text-anchor="middle">1. Roda: ${inp.m_wheel}t (+${mass.m_mat_wheel.toFixed(1)}t)</text>
+    <text x="${cx + mass.X_boom * scaleX}" y="${(yPivot + yWheel)/2 - 12}" fill="#fbbf24" font-size="11" font-weight="700" text-anchor="middle">2. Lança: ${inp.m_boom}t (+${mass.m_mat_belt.toFixed(1)}t)</text>
+    <text x="${cx + 26}" y="${yPivot - 54}" fill="#38bdf8" font-size="11" font-weight="700">3. Mastro: ${inp.m_mast}t</text>
+    <text x="${cx + mass.X_cw_boom * scaleX}" y="${yCw - 22}" fill="#c084fc" font-size="10.5" font-weight="700" text-anchor="middle">4. Braço CW: ${inp.m_cw_boom}t</text>
+    <text x="${xCw}" y="${yCw + 30}" fill="#34d399" font-size="11" font-weight="700" text-anchor="middle">5. Contrapeso: ${inp.m_cw}t</text>
+    <text x="${cx}" y="${groundY - 22}" fill="#cbd5e1" font-size="11" font-weight="700" text-anchor="middle">6. Pórtico/Truques: ${inp.m_portal}t</text>
+
+    <polygon points="${cgPx},${groundY - 2} ${cgPx - 6},${groundY + 10} ${cgPx + 6},${groundY + 10}" fill="#e53935"/>
+    <text x="${cgPx}" y="${groundY + 32}" fill="#e53935" font-size="10.5" font-weight="700" text-anchor="middle">CG Resultante (${mass.cgOffset_m >= 0 ? '+' : ''}${mass.cgOffset_m.toFixed(2)}m)</text>
+  `;
+}
+
+function renderStabilityTable(mass) {
+  const cases = [
+    { name: 'Caso I: Operação Plena + Corte + Vento Op.', over: mass.M_over_I, stab: mass.M_stab_I, fs: mass.FS_I, req: 1.50 },
+    { name: 'Caso II: Máquina Vazia + Vento Op. (Traseiro)', over: mass.M_over_II, stab: mass.M_stab_II, fs: mass.FS_II, req: 1.50 },
+    { name: 'Caso III: Fora de Operação + Vento Tempestade', over: mass.M_over_III, stab: mass.M_stab_III, fs: mass.FS_III, req: 1.30 }
+  ];
+  document.getElementById('stabilityTableBody').innerHTML = cases.map(c => {
+    const ok = c.fs >= c.req;
+    return `
+      <tr>
+        <td>${c.name}</td>
+        <td>${(c.over / 1000).toFixed(2)} MNm</td>
+        <td>${(c.stab / 1000).toFixed(2)} MNm</td>
+        <td style="font-weight:700; color:${ok ? '#34d399' : '#f87171'};">${c.fs.toFixed(2)} (mín ${c.req.toFixed(2)})</td>
+        <td><span class="pill ${ok ? 'pill-ok' : 'pill-danger'}">${ok ? 'APROVADO' : 'INSTÁVEL'}</span></td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderWheelLoadChart(mass) {
+  const ctx = document.getElementById('wheelLoadChart').getContext('2d');
+  if (wheelLoadChart) wheelLoadChart.destroy();
+  wheelLoadChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: mass.cornerLoads.map(c => c.name),
+      datasets: [
+        {
+          label: 'Reação Total no Truque de Canto (kN)',
+          data: mass.cornerLoads.map(c => c.kN),
+          backgroundColor: mass.cornerLoads.map(c => c.kN < 0 ? '#ef4444' : '#e53935'),
+          borderRadius: 5
+        },
+        {
+          label: `Carga por Roda Individual (${mass.wheelsPerCorner} rodas/canto) [kN]`,
+          data: mass.cornerLoads.map(c => +(c.kN / mass.wheelsPerCorner).toFixed(1)),
+          backgroundColor: '#10b981',
+          borderRadius: 5
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 11 } } } },
+      scales: {
+        x: { ticks: { color: '#94a3b8', font: { size: 10.5 } }, grid: { color: '#262626' } },
+        y: { ticks: { color: '#94a3b8' }, grid: { color: '#262626' }, title: { display: true, text: 'Carga Vertical (kN)', color: '#94a3b8' } }
+      }
+    }
+  });
+}
+
+function renderDriveTables(drives, inp) {
+  const travelRows = [
+    ['Resistência ao Rolamento (μ = 0.012)', `${drives.F_roll_kN.toFixed(1)} kN`, 'ISO 5049 Tab. 4'],
+    [`Resistência de Rampa (${inp.gradePct}%)`, `${drives.F_grade_kN.toFixed(1)} kN`, 'Inclinação máxima pátio'],
+    [`Arrasto de Vento Operacional (${inp.windOp} Pa)`, `${drives.F_wind_tr_kN.toFixed(1)} kN`, 'ISO 5049 / FEM'],
+    ['Força de Inércia na Aceleração (6s)', `${drives.F_acc_tr_kN.toFixed(1)} kN`, 'Rampa partida suave'],
+    ['Resistência Enrolador de Cabo', `${drives.F_cable_kN.toFixed(1)} kN`, 'Tambor motorizado'],
+    ['Força Total de Tração nos Trilhos', `${drives.F_total_tr_kN.toFixed(1)} kN`, 'Soma das resistências'],
+    ['Potência Instalada Translação (η = 0.86)', `${drives.P_travel_kW.toFixed(1)} kW`, `vtr = ${inp.vtrMax} m/s`],
+    ['Capacidade de Aderência (50% motrizes)', `${drives.F_adhesion_kN.toFixed(1)} kN`, drives.adhesionOk ? 'OK (Sem patinação)' : 'ALERTA: Aumentar eixos motrizes'],
+    ['Força Grampos de Tempestade (Rail Clamps)', `${drives.F_clamp_req_kN.toFixed(1)} kN`, `Vento ${inp.windStorm} Pa + FS 1.5`]
+  ];
+  document.getElementById('travelTableBody').innerHTML = travelRows.map(r => `
+    <tr><td>${r[0]}</td><td style="font-weight:700; color:#e53935;">${r[1]}</td><td>${r[2]}</td></tr>
+  `).join('');
+
+  const slewRows = [
+    ['Momento de Inércia Superestrutura (J)', `${(drives.J_super_tm2 / 1000).toFixed(2)} ×10³ t·m²`, 'Roda + Lança + Contrapeso'],
+    ['Torque Reação Lateral de Corte', `${drives.T_cut_slew_kNm.toFixed(1)} kNm`, 'FEM 2.131 (0.45·Fu·Rk)'],
+    ['Torque Atrito Rolamento de Giro', `${drives.T_fric_bearing_kNm.toFixed(1)} kNm`, 'Carga axial + momento tombante'],
+    ['Torque de Vento na Lança', `${drives.T_wind_slew_kNm.toFixed(1)} kNm`, `Pressão ${inp.windOp} Pa`],
+    ['Torque de Aceleração Angular (gu)', `${drives.T_acc_slew_kNm.toFixed(1)} kNm`, `gu = ${inp.gu} m/s²`],
+    ['Torque Total no Pinhão/Cremalheira', `${drives.T_total_slew_kNm.toFixed(1)} kNm`, 'Soma regime permanente + pico'],
+    ['Potência Instalada de Giro (η = 0.84)', `${drives.P_slew_kW.toFixed(1)} kW`, `vs_max = ${inp.vsMax} m/s`]
+  ];
+  document.getElementById('slewTableBody').innerHTML = slewRows.map(r => `
+    <tr><td>${r[0]}</td><td style="font-weight:700; color:#f59e0b;">${r[1]}</td><td>${r[2]}</td></tr>
+  `).join('');
+}
+
+function renderSectionTabs(sections) {
+  const wrap = document.getElementById('secTabs');
+  wrap.innerHTML = sections.map((s, idx) => `
+    <button class="sec-tab ${idx === selectedSectionIdx ? 'active' : ''}"
+      onclick="selectedSectionIdx=${idx}; updateAll();">${s.label}</button>
+  `).join('');
+}
+
+function renderInteractionChart(sections) {
+  const ctx = document.getElementById('interactionChart').getContext('2d');
+  if (interactionChart) interactionChart.destroy();
+  interactionChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: sections.map(s => `${s.label} (${s.zMid}m)`),
+      datasets: [
+        { label: 'Força Extração Fu (kN)', data: sections.map(s => s.Fu), borderColor: '#e53935', yAxisID: 'yF', tension: 0.3, borderWidth: 2.3 },
+        { label: 'Vel. Giro Média (m/s)', data: sections.map(s => s.avgVs), borderColor: '#38bdf8', yAxisID: 'yV', tension: 0.3, borderWidth: 2.2 },
+        { label: 'Vel. Translação Efet. (m/s)', data: sections.map(s => s.vtrEff), borderColor: '#a855f7', borderDash: [4,4], yAxisID: 'yV', tension: 0.3, borderWidth: 2 },
+        { label: 'Enchimento ηf (%)', data: sections.map(s => s.etafPct), borderColor: '#f59e0b', yAxisID: 'yP', tension: 0.3, borderWidth: 2 },
+        { label: 'Eficiência Corte (%)', data: sections.map(s => s.effPct), borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.12)', fill: true, yAxisID: 'yP', tension: 0.3, borderWidth: 2 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 10.5 } } } },
+      scales: {
+        x: { ticks: { color: '#94a3b8' }, grid: { color: '#262626' } },
+        yF: { type: 'linear', position: 'left', ticks: { color: '#e53935' }, grid: { color: '#262626' }, title: { display: true, text: 'Fu (kN)', color: '#e53935' } },
+        yV: { type: 'linear', position: 'right', ticks: { color: '#38bdf8' }, grid: { drawOnChartArea: false }, title: { display: true, text: 'Vel (m/s)', color: '#38bdf8' } },
+        yP: { type: 'linear', position: 'right', min: 0, max: 100, ticks: { color: '#10b981' }, grid: { drawOnChartArea: false } }
+      }
+    }
+  });
+}
+
+function renderSlewingProfileChart(sec) {
+  const ctx = document.getElementById('slewingProfileChart').getContext('2d');
+  if (slewingChart) slewingChart.destroy();
+  slewingChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: sec.profilePoints.map(p => `${p.angleDeg}°`),
+      datasets: [
+        { label: `Vel. Giro Executada (${sec.label} - ${sec.blockType})`, data: sec.profilePoints.map(p => p.vReal), borderColor: '#e53935', backgroundColor: 'rgba(229,57,53,0.18)', fill: true, tension: 0.2, borderWidth: 2.2, pointRadius: 1.5 },
+        { label: 'Vel. Teórica Compensada', data: sec.profilePoints.map(p => p.vIdeal), borderColor: '#f59e0b', borderDash: [5,4], tension: 0.2, borderWidth: 1.6, pointRadius: 0 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+      plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 10.5 } } } },
+      scales: {
+        x: { ticks: { color: '#94a3b8', maxTicksLimit: 10 }, grid: { color: '#262626' } },
+        y: { ticks: { color: '#e53935' }, grid: { color: '#262626' }, min: 0 }
+      }
+    }
+  });
+}
+
+function renderCuttingTable(sections) {
+  document.getElementById('tableBody').innerHTML = sections.map((s, idx) => `
+    <tr class="${idx === selectedSectionIdx ? 'highlighted' : ''}" onclick="selectedSectionIdx=${idx}; updateAll();">
+      <td>${s.label}</td>
+      <td>${s.zBot}–${s.zTop}</td>
+      <td>${s.Rki}</td>
+      <td>${s.betaU_deg}°/${s.betaV_deg}°</td>
+      <td><span class="pill ${s.blockType === 'Narrow Block' ? 'pill-narrow' : 'pill-full'}">${s.blockType}</span></td>
+      <td>${s.etafPct}%</td>
+      <td>${s.avgVs} / ${s.peakVs}</td>
+      <td>${s.vtrEff}</td>
+      <td>${s.tk} / ${s.tm}</td>
+      <td style="color:#f87171; font-weight:700;">${s.Fu}</td>
+      <td>${s.Pw}</td>
+      <td style="color:#38bdf8; font-weight:700;">${s.Qeff_th.toLocaleString('pt-BR')}</td>
+      <td><span class="pill ${s.effPct >= 65 ? 'pill-ok' : 'pill-warn'}">${s.effPct}%</span></td>
+    </tr>
+  `).join('');
+}
+
+function exportCSV() {
+  const sim = simulateAll();
+  const lines = [
+    'RELATORIO INTEGRADO BWR - LAYOUT ENGENHARIA (FEM 2.131/2.132 & ISO 5049)',
+    `Massa Total Operacional (t);${sim.mass.m_total_op.toFixed(1)}`,
+    `Contrapeso Atual / Otimo (t);${sim.inp.m_cw};${sim.mass.m_cw_opt.toFixed(1)}`,
+    `FS Tombamento Caso I / II / III;${sim.mass.FS_I.toFixed(2)};${sim.mass.FS_II.toFixed(2)};${sim.mass.FS_III.toFixed(2)}`,
+    `Carga Maxima por Roda (kN);${sim.mass.maxWheelLoad_kN.toFixed(1)}`,
+    `Forca / Potencia Translacao (kN / kW);${sim.drives.F_total_tr_kN.toFixed(1)};${sim.drives.P_travel_kW.toFixed(1)}`,
+    `Torque / Potencia Giro (kNm / kW);${sim.drives.T_total_slew_kNm.toFixed(1)};${sim.drives.P_slew_kW.toFixed(1)}`,
+    '',
+    'Secao;Cota_Z;Raio_Rki;Beta_u;Beta_v;Bloco;Enchim_pct;Giro_Med;Transl_Efet;tk_s;tm_s;Fu_kN;Pw_kW;Qeff_th;Efic_pct',
+    ...sim.sections.map(s => `${s.label};${s.zMid};${s.Rki};${s.betaU_deg};${s.betaV_deg};${s.blockType};${s.etafPct};${s.avgVs};${s.vtrEff};${s.tk};${s.tm};${s.Fu};${s.Pw};${s.Qeff_th};${s.effPct}`)
+  ];
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'dimensionamento_bwr_layout_engenharia.csv';
+  link.click();
+}
+
+window.addEventListener('DOMContentLoaded', updateAll);
+</script>
+</body>
+</html>
